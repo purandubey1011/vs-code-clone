@@ -2,9 +2,7 @@
 <html>
 
 <head>
-  <title>
-    vs code clone
-  </title>
+  <title>VS Code Clone</title>
   <link rel='stylesheet' href='/stylesheets/style.css' />
   <link href="https://cdn.jsdelivr.net/npm/remixicon@3.0.0/fonts/remixicon.css" rel="stylesheet">
 </head>
@@ -22,7 +20,7 @@
         <div class="icons">
           <i onclick="fileopen()" class="ri-file-add-line"></i>
           <i onclick="folderopen()" class="ri-folder-add-line"></i>
-          <i class="ri-refresh-line"></i>
+          <a href="/"><i class="ri-refresh-line"></i></a>
         </div>
       </div>
 
@@ -44,12 +42,10 @@
 
             <h4 id="folder" class="cursorPointer"> 
               <i class="ri-folder-fill"><%= newobj.name%></i>
-              <div class="icon-left"><i class="ri-pencil-line"></i><i class="ri-delete-bin-2-line"></i></div>
             </h4>
                <% } else if(newobj.isFolder==false){ %> 
             <h4 id="file" class="cursorPointer">
-               <a href="/files/<%= newobj.name %>"><i class="ri-file-line"><%= newobj.name %></i></a>
-               <div class="icon-left"><i class="ri-pencil-line"></i><i class="ri-delete-bin-2-line"></i></div></h4>
+               <a href="/files/<%= newobj.name %>"><i class="ri-file-line"><%= newobj.name %></i></a></h4>
             <% } %>
 
           <% }) %>
@@ -61,9 +57,7 @@
         <div class="top_open_file_name_div">
             <div class="open_file_name"><%= filename %></div>
         </div>
-        <textarea class="text_div" contenteditable="true">
-          <%= filedata %>
-        </textarea>
+        <textarea class="text_div" readonly><%= filedata %></textarea>
     </div>
   </div>
 

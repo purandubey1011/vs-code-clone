@@ -1,70 +1,58 @@
-var express = require('express');
-var router = express.Router();
-let fs = require('fs')
+const express = require('express')
+const fs = require('fs/promises')
+const path = require('path')
+const createError = require('http-errors')
 
-/* GET home page. */
-router.get('/', function(req, res) {
-  let fileDuplicate = []
-  fs.readdir('./file',{withFileTypes:true},(err,data)=>{
-    // console.log(data[0].isFile())
-    data.forEach((dirent)=>{
-      fileDuplicate.push({name:dirent.name,isFolder:dirent.isDirectory()})
-    })
-    // console.log(fileDuplicate)
-    res.render('index',{fileDuplicate});
-  })
+const router = express.Router()
+const ROOT = path.join(__dirname, '..', 'file')
 
-});
+// Only allow plain names, so a request can never reach files outside the "file" folder
+function safePath(name) {
+  if (!name || name !== path.basename(name) || name.startsWith('.')) {
+    throw createError(400, 'Invalid file name')
+  }
+  return path.join(ROOT, name)
+}
 
-router.get('/createFile',(req,res)=>{
-  fs.writeFile(`./file/${req.query.file}`,'',(err)=>{
-    if(err){
-      console.log(err)
-    }else{
-      res.redirect('/')
-    }
-  })
+async function listItems() {
+  const items = await fs.readdir(ROOT, { withFileTypes: true })
+  return items.map((item) => ({ name: item.name, isFolder: item.isDirectory() }))
+}
+
+router.get('/', async (req, res, next) => {
+  try {
+    res.render('index', { fileDuplicate: await listItems() })
+  } catch (err) {
+    next(err)
+  }
 })
 
-router.get('/createFolder',(req,res)=>{
-  fs.mkdir(`./file/${req.query.file}`,(err)=>{
-    if(err){
-      console.log(err)
-    }else{
-      res.redirect('/')
-    }
-  })
+router.get('/createFile', async (req, res, next) => {
+  try {
+    // "wx" fails if the file exists, so an existing file is never emptied
+    await fs.writeFile(safePath(req.query.file), '', { flag: 'wx' })
+    res.redirect('/')
+  } catch (err) {
+    next(err.code === 'EEXIST' ? createError(409, 'A file with this name already exists') : err)
+  }
 })
 
-// router.get('/files/:filename',async (req,res)=>{
-//     fs.readFile(`./file/${req.params.filename}`,'utf8',(err,data)=>{
-//       // if(err)console.log(err)
-//       // console.log(`./file/${req.params.filename}`)
-//       console.log({data})
-//       res.send({data})
-//     })
-// })
-
-router.get('/files/:filename',async (req,res)=>{
-  let fileDuplicate = []
-  fs.readdir('./file',{withFileTypes:true},(err,data)=>{
-    // console.log(data[0].isFile())
-    data.forEach((dirent)=>{
-      fileDuplicate.push({name:dirent.name,isFolder:dirent.isDirectory()})
-    })
-    // console.log(fileDuplicate)
-    console.log(fileDuplicate)
-    console.log(fileDuplicate.indexOf(req.params.filename))
-  })
-  
-  fs.readFile(`./file/${req.params.filename}`,'utf8',(err,data)=>{
-    res.render('fileopened',{fileDuplicate, filename:req.params.filename,filedata:data});
-  })
+router.get('/createFolder', async (req, res, next) => {
+  try {
+    await fs.mkdir(safePath(req.query.file))
+    res.redirect('/')
+  } catch (err) {
+    next(err.code === 'EEXIST' ? createError(409, 'A folder with this name already exists') : err)
+  }
 })
 
-// router.get('')
+router.get('/files/:filename', async (req, res, next) => {
+  try {
+    const filedata = await fs.readFile(safePath(req.params.filename), 'utf8')
+    res.render('fileopened', { fileDuplicate: await listItems(), filename: req.params.filename, filedata })
+  } catch (err) {
+    next(err.code === 'ENOENT' ? createError(404, 'File not found') : err)
+  }
+})
 
-module.exports = router;
-
-
-
+module.exports = router

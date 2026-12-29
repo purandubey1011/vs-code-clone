@@ -1,2 +1,2 @@
-let hello = 'world'
-hellooooooooooo
+const hello = 'world'
+console.log(hello)
